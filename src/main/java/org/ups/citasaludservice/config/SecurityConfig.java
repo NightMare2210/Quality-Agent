@@ -19,9 +19,12 @@ import java.nio.charset.StandardCharsets;
 public class SecurityConfig {
 
     private final String jwtSecret;
+    private final boolean h2ConsolePublic;
 
-    public SecurityConfig(@Value("${app.security.jwt.secret}") String jwtSecret) {
+    public SecurityConfig(@Value("${app.security.jwt.secret}") String jwtSecret,
+                           @Value("${app.security.h2-console.public:false}") boolean h2ConsolePublic) {
         this.jwtSecret = jwtSecret;
+        this.h2ConsolePublic = h2ConsolePublic;
     }
 
     @Bean
@@ -37,10 +40,13 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/h2-console/**").permitAll()
-                        .requestMatchers("/health").permitAll()
-                        .anyRequest().authenticated())
+                .authorizeHttpRequests(authorize -> {
+                    if (h2ConsolePublic) {
+                        authorize.requestMatchers("/h2-console/**").permitAll();
+                    }
+                    authorize.requestMatchers("/health").permitAll()
+                            .anyRequest().authenticated();
+                })
                 .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.decoder(jwtDecoder())));
 

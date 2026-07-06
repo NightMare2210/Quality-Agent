@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -31,6 +32,7 @@ import javax.crypto.spec.SecretKeySpec;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -61,7 +63,9 @@ public class ReservaCitaStepDefinitions {
     private UUID pacienteId;
     private UUID medicoId;
     private UUID franjaId;
+    private UUID citaReservadaId;
     private ResponseEntity<Map> respuesta;
+    private ResponseEntity<List> consultaCitas;
 
     @Before
     public void prepararDatosDePrueba() {
@@ -121,6 +125,55 @@ public class ReservaCitaStepDefinitions {
     @Then("lo invita a elegir otra franja")
     public void loInvitaAElegirOtraFranja() {
         assertThat((String) respuesta.getBody().get("mensaje")).isNotBlank();
+    }
+
+    @Given("el paciente no tiene un número de WhatsApp registrado")
+    public void elPacienteNoTieneWhatsappRegistrado() {
+        pacienteJpaRepository.save(new PacienteJpaEntity(pacienteId, "Paciente Cucumber", null));
+        when(notificacionCitaPort.enviarConfirmacion(any(), any())).thenReturn(false);
+    }
+
+    @Then("el sistema informa en pantalla que no se pudo enviar la confirmación")
+    public void elSistemaInformaQueNoSePudoEnviarLaConfirmacion() {
+        assertThat(respuesta.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(respuesta.getBody().get("estado")).isEqualTo("CONFIRMADA");
+        assertThat(respuesta.getBody().get("notificacionEnviada")).isEqualTo(false);
+    }
+
+    @Given("el paciente confirmó una reserva pero perdió la conexión antes de ver la respuesta")
+    public void elPacienteConfirmoUnaReservaPeroPerdioLaConexionAntesDeVerLaRespuesta() {
+        ResponseEntity<Map> confirmacion = confirmarReserva(franjaId);
+        assertThat(confirmacion.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        citaReservadaId = UUID.fromString((String) confirmacion.getBody().get("id"));
+    }
+
+    @When("vuelve a ingresar y consulta sus citas")
+    public void vuelveAIngresarYConsultaSusCitas() {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(tokenParaPaciente(pacienteId));
+        consultaCitas = restTemplate.exchange(
+                "/appointments", HttpMethod.GET, new HttpEntity<Void>(headers), List.class);
+    }
+
+    @Then("puede ver que la cita ya quedó registrada")
+    @SuppressWarnings("unchecked")
+    public void puedeVerQueLaCitaYaQuedoRegistrada() {
+        assertThat(consultaCitas.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(consultaCitas.getBody()).isNotEmpty();
+        Map<String, Object> primeraCita = (Map<String, Object>) consultaCitas.getBody().get(0);
+        assertThat(primeraCita.get("id")).isEqualTo(citaReservadaId.toString());
+        assertThat(primeraCita.get("estado")).isEqualTo("CONFIRMADA");
+    }
+
+    @When("intenta confirmar una reserva sin enviar un token de autenticación")
+    public void intentaConfirmarUnaReservaSinToken() {
+        HttpEntity<Map<String, Object>> request = new HttpEntity<>(Map.of("franjaHorariaId", franjaId));
+        respuesta = restTemplate.postForEntity("/appointments", request, Map.class);
+    }
+
+    @Then("el sistema rechaza la petición por falta de autenticación")
+    public void elSistemaRechazaLaPeticionPorFaltaDeAutenticacion() {
+        assertThat(respuesta.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
     private ResponseEntity<Map> confirmarReserva(UUID franjaHorariaId) {

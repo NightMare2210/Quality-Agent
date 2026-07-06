@@ -77,6 +77,27 @@ class ReservarCitaUseCaseTest {
     }
 
     @Test
+    void reservaSinWhatsappRegistradoSeConfirmaIgualYNotificacionEnviadaEsFalse() {
+        UUID franjaId = UUID.randomUUID();
+        UUID medicoId = UUID.randomUUID();
+        UUID pacienteId = UUID.randomUUID();
+        Paciente paciente = new Paciente(pacienteId, "Ana Paciente", null);
+
+        when(franjaHorariaRepositoryPort.buscarPorId(franjaId))
+                .thenReturn(Optional.of(franjaDisponible(franjaId, medicoId)));
+        when(pacienteRepositoryPort.buscarPorId(pacienteId)).thenReturn(Optional.of(paciente));
+        when(franjaHorariaRepositoryPort.intentarReservar(franjaId)).thenReturn(true);
+        when(citaRepositoryPort.guardar(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(notificacionCitaPort.enviarConfirmacion(any(), any())).thenReturn(false);
+
+        Cita resultado = useCase.ejecutar(pacienteId, franjaId);
+
+        assertThat(resultado.estado()).isEqualTo(EstadoCita.CONFIRMADA);
+        assertThat(resultado.notificacionEnviada()).isFalse();
+        verify(citaRepositoryPort).guardar(any());
+    }
+
+    @Test
     void reservaSobreFranjaYaNoDisponibleLanzaExcepcionYNoPersisteCita() {
         UUID franjaId = UUID.randomUUID();
         UUID medicoId = UUID.randomUUID();

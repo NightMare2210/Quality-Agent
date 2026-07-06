@@ -11,6 +11,7 @@ import org.ups.citasaludservice.adapter.rest.CitasController;
 import org.ups.citasaludservice.adapter.rest.dto.Cita;
 import org.ups.citasaludservice.adapter.rest.dto.FranjaHorariaDisponible;
 import org.ups.citasaludservice.adapter.rest.dto.NuevaCitaRequest;
+import org.ups.citasaludservice.application.ConsultarCitasPacienteUseCase;
 import org.ups.citasaludservice.application.ConsultarDisponibilidadUseCase;
 import org.ups.citasaludservice.application.ReservarCitaUseCase;
 import org.ups.citasaludservice.domain.EstadoCita;
@@ -30,8 +31,9 @@ class CitasControllerTest {
 
     private final ConsultarDisponibilidadUseCase consultarDisponibilidadUseCase = mock(ConsultarDisponibilidadUseCase.class);
     private final ReservarCitaUseCase reservarCitaUseCase = mock(ReservarCitaUseCase.class);
+    private final ConsultarCitasPacienteUseCase consultarCitasPacienteUseCase = mock(ConsultarCitasPacienteUseCase.class);
     private final CitasController controller =
-            new CitasController(consultarDisponibilidadUseCase, reservarCitaUseCase);
+            new CitasController(consultarDisponibilidadUseCase, reservarCitaUseCase, consultarCitasPacienteUseCase);
 
     @AfterEach
     void limpiarContextoDeSeguridad() {
@@ -70,6 +72,22 @@ class CitasControllerTest {
         assertThat(respuesta.getBody().getPacienteId()).isEqualTo(pacienteId);
         assertThat(respuesta.getBody().getEstado()).isEqualTo(Cita.EstadoEnum.CONFIRMADA);
         assertThat(respuesta.getBody().getNotificacionEnviada()).isTrue();
+    }
+
+    @Test
+    void getCitasDelPacienteDevuelveLasCitasDelPacienteAutenticado() {
+        UUID pacienteId = UUID.randomUUID();
+        autenticarComo(pacienteId);
+
+        org.ups.citasaludservice.domain.Cita citaDominio = new org.ups.citasaludservice.domain.Cita(
+                UUID.randomUUID(), pacienteId, UUID.randomUUID(), EstadoCita.CONFIRMADA, Instant.now(), true);
+        when(consultarCitasPacienteUseCase.ejecutar(pacienteId)).thenReturn(List.of(citaDominio));
+
+        ResponseEntity<List<Cita>> respuesta = controller.getCitasDelPaciente();
+
+        assertThat(respuesta.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(respuesta.getBody()).hasSize(1);
+        assertThat(respuesta.getBody().get(0).getPacienteId()).isEqualTo(pacienteId);
     }
 
     private void autenticarComo(UUID pacienteId) {

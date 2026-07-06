@@ -1,0 +1,94 @@
+{
+  "proyecto": "citasalud-service",
+  "version": "0.1.0",
+  "fecha": "2026-07-06",
+  "commit": "12f9a38",
+  "tests": {
+    "comando": "./gradlew clean test jacocoTestReport --no-daemon",
+    "passed": 32,
+    "total": 32,
+    "coverage": 96.3,
+    "coverage_fuente": "build/reports/jacoco/test/jacocoTestReport.xml (INSTRUCTION: 936/972 covered = 96.3%; LINE 97.88%; BRANCH 79.69%; per-class mínimo 84.7% en TwilioWhatsAppNotificationAdapter, todas las clases > 80%)"
+  },
+  "security": {
+    "fuente": "Semgrep CLI (uvx semgrep --config=auto) sobre src/main/java, 165 reglas/39 archivos + grep manual de secretos + revisión de config",
+    "critical": 0,
+    "high": 0,
+    "secrets": 0,
+    "hallazgos": [],
+    "notas": [
+      "Semgrep: 0 findings, 0 blocking sobre src/main/java (39 archivos, 165 reglas Java+multilang).",
+      "JWT: application.yaml:28 usa 'secret: ${JWT_SECRET}' sin valor por defecto en producción; el único valor 'test-only-secret-not-used-outside-the-test-suite-32bytes+' vive en build.gradle:57 como environment variable exclusiva de la tarea `test`, no en código de producción ni en application.yaml.",
+      "H2 console: SecurityConfig.java:24-49 solo permite /h2-console/** si app.security.h2-console.public=true (app.security.h2-console.public: ${H2_CONSOLE_PUBLIC:false} en application.yaml:29-30, default false); con el default, /h2-console cae bajo anyRequest().authenticated() y exige JWT. No hay un test HTTP dedicado que golpee /h2-console y assert 401 (verificado por lectura de config, no por prueba automatizada)."
+    ]
+  },
+  "spec": "specs/001-reserva-cita-online/spec.md",
+  "criteria": [
+    {
+      "id": "FR-001",
+      "fuente": "spec.md · FR-001 (consultar médicos/franjas 24/7 sin recepción)",
+      "status": "cumple",
+      "evidencia": "ConsultarDisponibilidadUseCaseTest.listaLasFranjasDisponiblesDeUnMedicoExistente (src/test/java/org/ups/citasaludservice/unit/ConsultarDisponibilidadUseCaseTest.java:30) + CitasControllerTest.getFranjasDisponiblesMapeaLasFranjasDeDominioAlDto (unit/CitasControllerTest.java:44) + escenario Cucumber 'Reservar una cita fuera del horario de atención telefónica' (features/reserva-cita.feature:7-11), PASA"
+    },
+    {
+      "id": "FR-002",
+      "fuente": "spec.md · FR-002 (seleccionar médico/fecha/hora entre franjas disponibles)",
+      "status": "cumple",
+      "evidencia": "ConsultarDisponibilidadUseCaseTest (unit/ConsultarDisponibilidadUseCaseTest.java:30) cubre la consulta de franjas por médico+fecha; step 'elige médico, fecha y hora disponibles y confirma la reserva' (functional/ReservaCitaStepDefinitions.java:91-94) ejercita la selección vía POST /appointments, PASA"
+    },
+    {
+      "id": "FR-003",
+      "fuente": "spec.md · FR-003 (confirmar franja seleccionada para registrar la reserva)",
+      "status": "cumple",
+      "evidencia": "ReservarCitaUseCaseTest.reservaExitosaMarcaLaFranjaYEnviaNotificacion (unit/ReservarCitaUseCaseTest.java:57-77) + escenario Cucumber 'Reservar una cita fuera del horario de atención telefónica' Then 'la cita queda registrada en el sistema' (features/reserva-cita.feature:10; step laCitaQuedaRegistrada, ReservaCitaStepDefinitions.java:96-100), PASA"
+    },
+    {
+      "id": "FR-004",
+      "fuente": "spec.md · FR-004 (persistir cita y marcar franja no disponible de forma inmediata)",
+      "status": "cumple",
+      "evidencia": "FranjaHorariaRepositoryIT.soloUnoDeDosIntentosDeReservaSobreLaMismaFranjaTieneExito (integration/FranjaHorariaRepositoryIT.java:33-47) prueba contra H2 real que reservarSiDisponible marca la franja como RESERVADA de inmediato tras el primer intento exitoso; ReservarCitaUseCaseTest.reservaExitosaMarcaLaFranjaYEnviaNotificacion verifica citaRepositoryPort.guardar invocado, PASA"
+    },
+    {
+      "id": "FR-005",
+      "fuente": "spec.md · FR-005 (enviar confirmación WhatsApp inmediatamente tras registrar la cita)",
+      "status": "cumple",
+      "evidencia": "TwilioWhatsAppNotificationAdapterTest (unit/TwilioWhatsAppNotificationAdapterTest.java, cobertura 84.7% de la clase) + escenario Cucumber Then 'el paciente recibe una confirmación por WhatsApp' (features/reserva-cita.feature:11; step elPacienteRecibeConfirmacionPorWhatsapp, ReservaCitaStepDefinitions.java:102-105), PASA"
+    },
+    {
+      "id": "FR-006",
+      "fuente": "spec.md · FR-006 (impedir doble reserva de la misma franja / concurrencia)",
+      "status": "cumple",
+      "evidencia": "FranjaHorariaRepositoryIT.soloUnoDeDosIntentosDeReservaSobreLaMismaFranjaTieneExito (integration/FranjaHorariaRepositoryIT.java:33-47): dos intentos consecutivos de reservarSiDisponible sobre la misma franja contra H2 real -> primero devuelve 1, segundo devuelve 0, franja queda RESERVADA. La garantía de exclusión mutua proviene de un UPDATE SQL atómico condicionado (WHERE estado=DISPONIBLE), por lo que la prueba secuencial demuestra la propiedad relevante bajo concurrencia sin requerir hilos concurrentes explícitos. PASA"
+    },
+    {
+      "id": "FR-007",
+      "fuente": "spec.md · FR-007 (mostrar franja no disponible e invitar a elegir otra sin reiniciar el flujo)",
+      "status": "cumple",
+      "evidencia": "GlobalExceptionHandlerTest.franjaNoDisponibleMapeaA409 (unit/GlobalExceptionHandlerTest.java:20-27) + escenario Cucumber 'Intentar seleccionar una franja horaria ya ocupada' (features/reserva-cita.feature:13-17): asserts CONFLICT + codigo FRANJA_NO_DISPONIBLE + mensaje no vacío (ReservaCitaStepDefinitions.java:119-128), PASA"
+    },
+    {
+      "id": "FR-008",
+      "fuente": "spec.md · FR-008 (paciente debe estar autenticado para reservar)",
+      "status": "cumple",
+      "evidencia": "Escenario Cucumber 'Intentar reservar una cita sin estar autenticado' (features/reserva-cita.feature:30-32): step intentaConfirmarUnaReservaSinToken (ReservaCitaStepDefinitions.java:168-172) hace POST real a /appointments SIN header Authorization vía TestRestTemplate contra el contexto Spring completo (@SpringBootTest webEnvironment=RANDOM_PORT, CucumberSpringConfiguration.java:9-16 -- sin mockear SecurityContextHolder), y el step elSistemaRechazaLaPeticionPorFaltaDeAutenticacion (línea 174-177) assert HttpStatus.UNAUTHORIZED, es decir, ejercita el SecurityFilterChain real (SecurityConfig.java:38-54, anyRequest().authenticated()). Cierra el gap detectado en la corrida 2 (antes solo se probaba con SecurityContextHolder mockeado en CitasControllerTest). PASA"
+    },
+    {
+      "id": "EC-FRANJA-CONCURRENTE",
+      "fuente": "spec.md · Edge Cases (dos pacientes seleccionan la misma franja casi al mismo tiempo)",
+      "status": "cumple",
+      "evidencia": "Ver FR-006 / FranjaHorariaRepositoryIT.soloUnoDeDosIntentosDeReservaSobreLaMismaFranjaTieneExito (integration/FranjaHorariaRepositoryIT.java:33-47), PASA"
+    },
+    {
+      "id": "EC-WHATSAPP-INVALIDO",
+      "fuente": "spec.md · Edge Cases (paciente sin WhatsApp válido: la cita se registra igual y se informa en pantalla)",
+      "status": "cumple",
+      "evidencia": "ReservarCitaUseCaseTest.reservaSinWhatsappRegistradoSeConfirmaIgualYNotificacionEnviadaEsFalse (unit/ReservarCitaUseCaseTest.java:79-98) + escenario Cucumber 'Reservar una cita cuando el paciente no tiene WhatsApp registrado' (features/reserva-cita.feature:19-23; steps ReservaCitaStepDefinitions.java:130-141) assert CREATED + estado CONFIRMADA + notificacionEnviada=false, PASA"
+    },
+    {
+      "id": "EC-RECONEXION",
+      "fuente": "spec.md · Edge Cases (paciente pierde conexión tras confirmar; al reingresar debe ver la cita ya registrada, sin duplicarla)",
+      "status": "cumple",
+      "evidencia": "ConsultarCitasPacienteUseCaseTest (unit/ConsultarCitasPacienteUseCaseTest.java:22-42) + escenario Cucumber 'Reingresar después de perder la conexión justo tras confirmar la reserva' (features/reserva-cita.feature:25-28): confirma una reserva, luego GET /appointments con el mismo paciente autenticado y assert que la cita ya existe con estado CONFIRMADA (ReservaCitaStepDefinitions.java:143-166), PASA. Endpoint GET /appointments implementado en CitasController.getCitasDelPaciente (verificado también en unit/CitasControllerTest.java:77-91)"
+    }
+  ]
+}

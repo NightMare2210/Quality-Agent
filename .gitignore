@@ -8,6 +8,9 @@ build/
 ### H2 database (runtime, local dev) ###
 /data/
 
+### macOS ###
+.DS_Store
+
 ### STS ###
 .apt_generated
 .classpath

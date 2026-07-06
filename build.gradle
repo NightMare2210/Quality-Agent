@@ -54,6 +54,7 @@ dependencies {
 tasks.named('test') {
     useJUnitPlatform()
     finalizedBy tasks.jacocoTestReport
+    environment 'JWT_SECRET', 'test-only-secret-not-used-outside-the-test-suite-32bytes+'
 }
 
 ext.jacocoGeneratedCodeExclusions = [

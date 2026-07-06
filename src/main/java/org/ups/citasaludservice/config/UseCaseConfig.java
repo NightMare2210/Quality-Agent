@@ -2,6 +2,7 @@ package org.ups.citasaludservice.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.ups.citasaludservice.application.ConsultarCitasPacienteUseCase;
 import org.ups.citasaludservice.application.ConsultarDisponibilidadUseCase;
 import org.ups.citasaludservice.application.ReservarCitaUseCase;
 import org.ups.citasaludservice.application.port.CitaRepositoryPort;
@@ -35,5 +36,10 @@ public class UseCaseConfig {
         return new ReservarCitaUseCase(
                 franjaHorariaRepositoryPort, citaRepositoryPort, pacienteRepositoryPort,
                 notificacionCitaPort, transaccionPort);
+    }
+
+    @Bean
+    public ConsultarCitasPacienteUseCase consultarCitasPacienteUseCase(CitaRepositoryPort citaRepositoryPort) {
+        return new ConsultarCitasPacienteUseCase(citaRepositoryPort);
     }
 }

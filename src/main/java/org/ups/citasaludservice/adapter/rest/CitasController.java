@@ -9,6 +9,7 @@ import org.ups.citasaludservice.adapter.rest.api.CitasApi;
 import org.ups.citasaludservice.adapter.rest.dto.Cita;
 import org.ups.citasaludservice.adapter.rest.dto.FranjaHorariaDisponible;
 import org.ups.citasaludservice.adapter.rest.dto.NuevaCitaRequest;
+import org.ups.citasaludservice.application.ConsultarCitasPacienteUseCase;
 import org.ups.citasaludservice.application.ConsultarDisponibilidadUseCase;
 import org.ups.citasaludservice.application.ReservarCitaUseCase;
 
@@ -23,12 +24,15 @@ public class CitasController implements CitasApi {
 
     private final ConsultarDisponibilidadUseCase consultarDisponibilidadUseCase;
     private final ReservarCitaUseCase reservarCitaUseCase;
+    private final ConsultarCitasPacienteUseCase consultarCitasPacienteUseCase;
 
     public CitasController(
             ConsultarDisponibilidadUseCase consultarDisponibilidadUseCase,
-            ReservarCitaUseCase reservarCitaUseCase) {
+            ReservarCitaUseCase reservarCitaUseCase,
+            ConsultarCitasPacienteUseCase consultarCitasPacienteUseCase) {
         this.consultarDisponibilidadUseCase = consultarDisponibilidadUseCase;
         this.reservarCitaUseCase = reservarCitaUseCase;
+        this.consultarCitasPacienteUseCase = consultarCitasPacienteUseCase;
     }
 
     @Override
@@ -45,6 +49,15 @@ public class CitasController implements CitasApi {
         org.ups.citasaludservice.domain.Cita cita =
                 reservarCitaUseCase.ejecutar(pacienteId, nuevaCitaRequest.getFranjaHorariaId());
         return ResponseEntity.status(HttpStatus.CREATED).body(aDto(cita));
+    }
+
+    @Override
+    public ResponseEntity<List<Cita>> getCitasDelPaciente() {
+        UUID pacienteId = pacienteAutenticadoId();
+        List<Cita> citas = consultarCitasPacienteUseCase.ejecutar(pacienteId).stream()
+                .map(this::aDto)
+                .toList();
+        return ResponseEntity.ok(citas);
     }
 
     private UUID pacienteAutenticadoId() {

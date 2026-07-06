@@ -25,7 +25,9 @@ spring:
 app:
   security:
     jwt:
-      secret: "dev-only-secret-please-override-in-real-environments-32bytes+"
+      secret: ${JWT_SECRET}
+    h2-console:
+      public: ${H2_CONSOLE_PUBLIC:false}
   twilio:
     account-sid: ${TWILIO_ACCOUNT_SID:}
     auth-token: ${TWILIO_AUTH_TOKEN:}
