@@ -22,15 +22,22 @@ research.md).
 **Language/Version**: Java 17
 
 **Primary Dependencies**: Spring Boot 4.1.0 (`spring-boot-starter-webmvc`,
-`spring-boot-starter-data-jpa`), Lombok, `openapi-generator` (generador `spring`,
-`interfaceOnly`), Cucumber-JVM 7.34.0 + JUnit 5 Platform (BDD), JaCoCo (cobertura),
-Twilio Java SDK (adapter de notificación WhatsApp — ver research.md #3)
+`spring-boot-starter-data-jpa`, `spring-boot-starter-oauth2-resource-server` para
+validar el JWT de `bearerAuth` — research.md #8), Lombok, `openapi-generator`
+(generador `spring`, `interfaceOnly`), Cucumber-JVM 7.34.0 + JUnit 5 Platform
+(BDD), JaCoCo (cobertura), Twilio Java SDK (adapter de notificación WhatsApp —
+ver research.md #3)
 
 **Storage**: H2 (modo archivo), única base de datos del proyecto — decisión
 explícita en research.md #1, no asumida del `runtimeOnly` en `build.gradle`. El
 esquema y los datos precargados viven versionados en `src/main/resources/`
 (`schema.sql` + `data.sql`), con `ddl-auto: none` para que Hibernate no genere el
-DDL por su cuenta (research.md #7)
+DDL por su cuenta (research.md #7). **Nota de alineación** (hallazgo D1 de
+`/speckit-analyze`): la constitución restringe H2 a tests/desarrollo; esta
+historia lo usa también como el único almacenamiento del alcance académico
+completo porque no existe un entorno de producción separado — queda documentado
+como tensión aceptada en research.md #1, pendiente de una enmienda explícita de
+la constitución si el proyecto adquiere un despliegue real en el futuro
 
 **Testing**: JUnit 5 (unit, Use Cases con dobles de prueba), `@DataJpaTest` H2
 (integration, adapter de persistencia y su `UNIQUE constraint`), Cucumber-JVM +
@@ -66,7 +73,16 @@ requisito de multi-tenant en esta historia
 | IV. API-First Contract Design | **PASS**. `contracts/openapi.yml` (raíz) se extendió con los endpoints de esta historia antes de escribir cualquier controller; `openApiGenerate` ya corrió exitosamente contra el contrato actualizado. |
 | V. Quality Gates (Coverage & JaCoCo) | **PASS**. `jacocoTestCoverageVerification` (80% por clase, 80% global) ya está wireado a `check` desde el setup de build; esta historia no lo modifica, solo debe cumplirlo. |
 
-No hay violaciones — la tabla de Complexity Tracking queda vacía.
+**Tensión conocida (no bloqueante)**: la Sección "Technology & Tooling Constraints"
+de la constitución restringe H2 a tests/desarrollo; esta historia lo usa como
+único almacenamiento para todo el alcance académico (ver Storage arriba y
+research.md #1). Se documenta explícitamente en vez de asumirse en silencio —
+queda pendiente una enmienda formal de esa sección si el proyecto adquiere un
+entorno de producción real. No se trata como violación de un Core Principle
+(I–V), sino de la sección de constraints tecnológicos.
+
+No hay violaciones de los cinco Core Principles — la tabla de Complexity
+Tracking queda vacía.
 
 ## Project Structure
 

@@ -5,6 +5,9 @@ build/
 !**/src/main/**/build/
 !**/src/test/**/build/
 
+### H2 database (runtime, local dev) ###
+/data/
+
 ### STS ###
 .apt_generated
 .classpath

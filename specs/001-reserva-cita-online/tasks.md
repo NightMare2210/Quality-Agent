@@ -41,14 +41,14 @@ Proyecto Gradle único (ver plan.md → Project Structure):
 historia necesita (Twilio, Cucumber). El contrato OpenAPI y JaCoCo/openapi-generator
 ya quedaron configurados en `build.gradle` en un paso previo — no se repiten acá.
 
-- [ ] T001 Crear el esqueleto de paquetes de Clean Architecture: `domain/`,
+- [x] T001 Crear el esqueleto de paquetes de Clean Architecture: `domain/`,
       `application/`, `application/port/`, `adapter/rest/`, `adapter/persistence/`,
       `adapter/notification/`, `config/` dentro de
       `src/main/java/org/ups/citasaludservice/`
-- [ ] T002 [P] Agregar dependencia del Twilio Java SDK en `build.gradle` y las
+- [x] T002 [P] Agregar dependencia del Twilio Java SDK en `build.gradle` y las
       propiedades de configuración del sandbox de WhatsApp (`account.sid`,
       `auth.token`, `from.number`) en `src/main/resources/application.yaml`
-- [ ] T003 [P] Crear el scaffolding de Cucumber: `RunCucumberTest.java` (JUnit
+- [x] T003 [P] Crear el scaffolding de Cucumber: `RunCucumberTest.java` (JUnit
       Platform Suite, `@Suite` + `@IncludeEngines("cucumber")`) y
       `CucumberSpringConfiguration.java` (`@CucumberContextConfiguration` +
       `@SpringBootTest(webEnvironment = RANDOM_PORT)`) en
@@ -65,31 +65,35 @@ implementar el flujo de reserva.
 **⚠️ CRITICAL**: Ningún task de la Fase 3 puede empezar hasta que esta fase esté
 completa.
 
-- [ ] T004 [P] Crear las entidades de dominio `Paciente`, `Medico`,
+- [x] T004 [P] Crear las entidades de dominio `Paciente`, `Medico`,
       `FranjaHoraria` (con `estado`: `DISPONIBLE`/`RESERVADA`) y `Cita` como POJOs,
       según data-model.md, en `src/main/java/org/ups/citasaludservice/domain/`
-- [ ] T005 [P] Definir los puertos `FranjaHorariaRepositoryPort`,
+- [x] T005 [P] Definir los puertos `FranjaHorariaRepositoryPort`,
       `CitaRepositoryPort` y `NotificacionCitaPort` (interfaces) en
       `src/main/java/org/ups/citasaludservice/application/port/`
-- [ ] T006 [P] Crear `src/main/resources/schema.sql` con el DDL de las tablas
+- [x] T006 [P] Crear `src/main/resources/schema.sql` con el DDL de las tablas
       `medico`, `paciente`, `franja_horaria` (con el `UNIQUE constraint` sobre
       `medico_id`, `fecha`, `hora_inicio` — research.md #2 y #7) y `cita` (con
       `franja_horaria_id` único); fijar `spring.jpa.hibernate.ddl-auto: none` y
       `spring.sql.init.mode: always` en `src/main/resources/application.yaml` para
       que `schema.sql` sea la única fuente del esquema
-- [ ] T007 Crear las entidades JPA (`FranjaHorariaJpaEntity`, `CitaJpaEntity`) y
+- [x] T007 Crear las entidades JPA (`FranjaHorariaJpaEntity`, `CitaJpaEntity`) y
       sus `Repository` de Spring Data, mapeando 1:1 contra `schema.sql`, en
       `src/main/java/org/ups/citasaludservice/adapter/persistence/`
       (depende de: T004, T006)
-- [ ] T008 Crear `src/main/resources/data.sql` con datos precargados (un médico +
+- [x] T008 Crear `src/main/resources/data.sql` con datos precargados (un médico +
       franjas horarias en estado `DISPONIBLE` para los próximos días) para que
       `quickstart.md` corra sin pasos manuales (research.md #7)
       (depende de: T006)
-- [ ] T009 [P] Configurar la resolución del paciente autenticado (sin implementar
-      login completo — fuera de alcance): un `Principal`/`SecurityContext` mínimo
-      que expone el `pacienteId` a los controllers, en
+- [x] T009 [P] Agregar `spring-boot-starter-oauth2-resource-server` en
+      `build.gradle` y configurar `SecurityConfig` para validar el `bearerAuth`
+      del contrato con un JWT firmado con un secreto simétrico de desarrollo
+      (`NimbusJwtDecoder.withSecretKey(...)`, HS256 — research.md #8), exponiendo
+      el `pacienteId` a los controllers desde el claim `sub` del token (sin
+      implementar login/emisión de tokens para usuarios reales — fuera de
+      alcance), en
       `src/main/java/org/ups/citasaludservice/config/SecurityConfig.java`
-- [ ] T010 [P] Crear un manejador global de excepciones que traduzca los
+- [x] T010 [P] Crear un manejador global de excepciones que traduzca los
       resultados de dominio "franja no disponible" / "franja no encontrada" a
       `409`/`404` con el schema `ErrorResponse` del contrato, en
       `src/main/java/org/ups/citasaludservice/adapter/rest/GlobalExceptionHandler.java`
@@ -114,50 +118,52 @@ franja disponible (201 + notificación) e intentar reservar una franja ya ocupad
 > **Escribir estos tests PRIMERO y verificar que fallan antes de implementar
 > (Red-Green-Refactor)**
 
-- [ ] T011 [P] [US1] Escribir el `.feature` Gherkin con los dos Acceptance
+- [x] T011 [P] [US1] Escribir el `.feature` Gherkin con los dos Acceptance
       Scenarios de spec.md, literales, en
       `src/test/resources/features/reserva-cita.feature`
-- [ ] T012 [P] [US1] Unit test de `ReservarCitaUseCase` (caso éxito y caso "franja
+- [x] T012 [P] [US1] Unit test de `ReservarCitaUseCase` (caso éxito y caso "franja
       no disponible") con dobles de prueba de los tres ports, en
       `src/test/java/org/ups/citasaludservice/unit/ReservarCitaUseCaseTest.java`
       (depende de: T005)
-- [ ] T013 [P] [US1] Integration test `@DataJpaTest` sobre el repositorio de
+- [x] T013 [P] [US1] Integration test `@DataJpaTest` sobre el repositorio de
       `FranjaHorariaJpaEntity` verificando que el `UNIQUE constraint` de
       `schema.sql` rechaza una segunda reserva concurrente de la misma franja, en
       `src/test/java/org/ups/citasaludservice/integration/FranjaHorariaRepositoryIT.java`
       (depende de: T006, T007)
-- [ ] T014 [US1] Step definitions de Cucumber para `reserva-cita.feature`
+- [x] T014 [US1] Step definitions de Cucumber para `reserva-cita.feature`
       (Given-When-Then contra el contrato HTTP real vía
-      `CucumberSpringConfiguration`), con el adapter de WhatsApp reemplazado por un
-      test double, en
+      `CucumberSpringConfiguration`), autenticando al paciente de prueba con un
+      JWT firmado por una utilidad de test (`NimbusJwtEncoder.withSecretKey(...)`,
+      mismo secreto que T009 — research.md #8), y con el adapter de WhatsApp
+      reemplazado por un test double, en
       `src/test/java/org/ups/citasaludservice/functional/ReservaCitaStepDefinitions.java`
-      (depende de: T011)
+      (depende de: T009, T011)
 
 ### Implementation for User Story 1
 
-- [ ] T015 [P] [US1] Implementar `ConsultarDisponibilidadUseCase` (lista franjas en
+- [x] T015 [P] [US1] Implementar `ConsultarDisponibilidadUseCase` (lista franjas en
       estado `DISPONIBLE` de un médico para una fecha) en
       `src/main/java/org/ups/citasaludservice/application/ConsultarDisponibilidadUseCase.java`
       (depende de: T005)
-- [ ] T016 [US1] Implementar `ReservarCitaUseCase` (transacción: intenta marcar la
+- [x] T016 [US1] Implementar `ReservarCitaUseCase` (transacción: intenta marcar la
       franja como `RESERVADA` apoyándose en el `UNIQUE constraint` de
       `schema.sql`, crea la `Cita`, invoca `NotificacionCitaPort`; si la franja ya
       no está disponible, propaga el resultado de dominio correspondiente sin
       crear la `Cita`) en
       `src/main/java/org/ups/citasaludservice/application/ReservarCitaUseCase.java`
       (depende de: T004, T005, T007)
-- [ ] T017 [P] [US1] Implementar `TwilioWhatsAppNotificationAdapter` (implementa
+- [x] T017 [P] [US1] Implementar `TwilioWhatsAppNotificationAdapter` (implementa
       `NotificacionCitaPort`; si el envío falla, lo registra pero no revierte la
       cita ya persistida, según research.md #3) en
       `src/main/java/org/ups/citasaludservice/adapter/notification/TwilioWhatsAppNotificationAdapter.java`
       (depende de: T002, T005)
-- [ ] T018 [US1] Implementar `CitasController`, que implementa las interfaces
+- [x] T018 [US1] Implementar `CitasController`, que implementa las interfaces
       generadas por `openApiGenerate` (`getFranjasDisponibles`, `reservarCita`) y
       resuelve el `pacienteId` desde el principal autenticado (nunca del body — ver
       research.md #4), en
       `src/main/java/org/ups/citasaludservice/adapter/rest/CitasController.java`
       (depende de: T009, T015, T016)
-- [ ] T019 [P] [US1] Implementar los mappers dominio ↔ JPA (`FranjaHorariaMapper`,
+- [x] T019 [P] [US1] Implementar los mappers dominio ↔ JPA (`FranjaHorariaMapper`,
       `CitaMapper`) en `src/main/java/org/ups/citasaludservice/adapter/persistence/`
       (depende de: T004, T007)
 
@@ -168,11 +174,19 @@ franja disponible (201 + notificación) e intentar reservar una franja ya ocupad
 
 ## Phase Final: Polish & Cross-Cutting Concerns
 
-- [ ] T020 Ejecutar `./gradlew check` y ajustar los tests hasta cumplir el gate de
-      JaCoCo (80% por clase, 80% global — constitución Principio V)
-- [ ] T021 Ejecutar los pasos de `quickstart.md` contra la implementación real
-      (arranque con `schema.sql`/`data.sql` precargados) y corregir cualquier
-      path/nombre de campo que haya cambiado durante la implementación
+- [x] T020 Ejecutar `./gradlew check` y ajustar los tests hasta cumplir el gate de
+      JaCoCo (80% por clase, 80% global — constitución Principio V). Se instaló
+      JDK 17 (Temurin, vía SDKMAN) y `./gradlew check` pasa en verde: exclusión de
+      código generado por `openapi-generator` del cómputo de cobertura (getters/
+      setters/toString no son código que el equipo escriba a mano) + tests nuevos
+      para dominio, `TwilioWhatsAppNotificationAdapter`,
+      `ConsultarDisponibilidadUseCase`, `GlobalExceptionHandler`,
+      `CitasController` y los adapters de persistencia.
+- [x] T021 Ejecutar los pasos de `quickstart.md` contra la implementación real.
+      Corrido con `./gradlew bootRun` + JDK 17 + `curl` real: los dos escenarios
+      de aceptación pasan end-to-end (201 con franja disponible, 409 al reintentar
+      la misma franja). Se corrigieron dos bugs reales encontrados en el proceso
+      (ver research.md #9 y #10).
 
 ---
 
@@ -197,7 +211,8 @@ franja disponible (201 + notificación) e intentar reservar una franja ya ocupad
 
 - Tests (T011–T014) se escriben y deben fallar antes de implementar
 - T011, T012 y T013 pueden correr en paralelo (archivos distintos); T014 depende
-  de T011
+  de T011 y T009 (necesita el secreto/decoder de JWT ya configurado para poder
+  firmar tokens de prueba)
 - T015 y T017 pueden implementarse en paralelo (archivos distintos, ambos
   dependen solo de T005/T002)
 - T016 depende de T004, T005 y T007
