@@ -1,0 +1,173 @@
+openapi: 3.0.3
+info:
+  title: CitaSalud Service API
+  description: Contrato OpenAPI (API-First) para citasalud-service. Reemplazar/ampliar por feature.
+  version: 0.0.1
+servers:
+  - url: /api
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Health check
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+  /doctors/{doctorId}/slots:
+    get:
+      operationId: getFranjasDisponibles
+      summary: Consultar franjas horarias disponibles de un médico en una fecha
+      description: >-
+        US-01: permite al paciente ver franjas disponibles de un médico para
+        elegir una y reservarla.
+      tags:
+        - Citas
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: doctorId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: fecha
+          in: query
+          required: true
+          description: Fecha a consultar (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Franjas disponibles para ese médico y fecha
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FranjaHorariaDisponible'
+        '404':
+          description: Médico no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /appointments:
+    post:
+      operationId: reservarCita
+      summary: Reservar una cita sobre una franja horaria disponible
+      description: >-
+        US-01: el paciente confirma la franja elegida. El sistema registra la
+        cita y envía la confirmación por WhatsApp. Si la franja ya no está
+        disponible, responde 409 (FR-006/FR-007).
+      tags:
+        - Citas
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevaCitaRequest'
+      responses:
+        '201':
+          description: Cita registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cita'
+        '404':
+          description: La franja horaria indicada no existe
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: La franja ya no está disponible (fue tomada por otro paciente)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+          example: UP
+    FranjaHorariaDisponible:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        medicoId:
+          type: string
+          format: uuid
+        fecha:
+          type: string
+          format: date
+        horaInicio:
+          type: string
+          format: partial-time
+          example: '14:30'
+        horaFin:
+          type: string
+          format: partial-time
+          example: '15:00'
+    NuevaCitaRequest:
+      type: object
+      required:
+        - franjaHorariaId
+      properties:
+        franjaHorariaId:
+          type: string
+          format: uuid
+          description: >-
+            El pacienteId NO se recibe acá: se resuelve del principal
+            autenticado (ver research.md #4) para evitar que un paciente
+            reserve en nombre de otro.
+    Cita:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        pacienteId:
+          type: string
+          format: uuid
+        franjaHorariaId:
+          type: string
+          format: uuid
+        estado:
+          type: string
+          enum:
+            - CONFIRMADA
+        creadaEn:
+          type: string
+          format: date-time
+        notificacionEnviada:
+          type: boolean
+    ErrorResponse:
+      type: object
+      properties:
+        codigo:
+          type: string
+          example: FRANJA_NO_DISPONIBLE
+        mensaje:
+          type: string
+          example: La franja seleccionada ya no está disponible. Elegí otra franja.
